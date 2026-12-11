@@ -1,0 +1,10 @@
+.env
+.venv/
+.cache/
+__pycache__/
+.pytest_cache/
+data/index/
+runs/
+export/
+index.tgz
+*.zip

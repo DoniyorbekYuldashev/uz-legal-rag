@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qonun yordamchisi</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  body { height: 100dvh; overflow: hidden; }
+  .app { display: grid; grid-template-columns: 250px minmax(0, 1fr) 290px; height: 100dvh; }
+
+  /* Sidebar: saved chats */
+  .side { display: flex; flex-direction: column; min-height: 0; background: var(--sky-50); border-right: 1px solid var(--line); padding: 14px; }
+  .new { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 1px solid var(--blue); border-radius: 10px; background: var(--surface); color: var(--blue-dark); cursor: pointer; }
+  .new:hover { background: var(--sky-100); }
+  .chats { flex: 1; overflow-y: auto; margin-top: 14px; }
+  .group { margin: 12px 4px 4px; color: var(--muted); font-size: 12px; }
+  .chat-item { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+  .chat-item.active, .chat-item:hover { background: var(--sky-100); }
+  .chat-item button.open { flex: 1; min-width: 0; padding: 7px 8px; border: 0; background: none; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-item button.del { visibility: hidden; padding: 4px 8px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .chat-item:hover button.del, .chat-item.active button.del { visibility: visible; }
+  .side-foot { padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+  .side-foot a { text-decoration: none; }
+
+  /* Main column */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+  .top { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 3px solid var(--blue); }
+  .top h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .context { color: var(--blue-dark); font-size: 12px; white-space: nowrap; }
+  .menu { display: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+  .log { flex: 1; overflow-y: auto; padding: 20px 24px; background: var(--bg); }
+  .thread { max-width: 760px; margin: 0 auto; }
+
+  .welcome { text-align: center; color: var(--muted); padding: 10vh 0 0; }
+  .welcome h2 { margin: 0 0 6px; color: var(--text); font-size: 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .welcome .chips { justify-content: center; margin-top: 18px; }
+  .chip { padding: 5px 12px; border: 1px solid var(--green-200); border-radius: 999px; background: var(--surface); color: var(--green-dark); font-size: 13px; cursor: pointer; text-align: left; }
+  .chip:hover { background: var(--green-100); }
+
+  /* One question + answer, notebook style */
+  .qa { margin-bottom: 22px; cursor: default; }
+  .qa .q { margin: 0 0 6px; color: var(--blue-dark); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qa .a { padding: 2px 0 2px 14px; border-left: 2px solid var(--green); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qa.active .a { border-left-width: 3px; }
+  .qa .a.waiting { color: var(--muted); }
+  .cite { display: inline-block; margin: 0 2px; padding: 0 7px; border: 0; border-radius: 999px; background: var(--green-100); color: var(--green-dark); font-size: 12px; line-height: 1.7; cursor: pointer; vertical-align: 1px; }
+  .cite:hover { background: var(--green-200); }
+  .qa .followups { margin: 10px 0 0 14px; }
+  .qa .meta { margin: 6px 0 0 14px; color: var(--muted); font-size: 12px; }
+  .qa .inline-sources { display: none; margin: 8px 0 0 14px; }
+  .qa .inline-sources summary { cursor: pointer; color: var(--green-dark); font-size: 13px; margin-bottom: 6px; }
+  .error { color: var(--error); }
+  .notice { color: var(--error); margin: 0 0 18px; }
+
+  /* Composer: underlined input with a send icon */
+  .composer { padding: 10px 24px calc(14px + env(safe-area-inset-bottom)); background: var(--surface); }
+  .composer form { max-width: 760px; margin: 0 auto; display: flex; align-items: flex-end; gap: 10px; border-bottom: 2px solid var(--blue); padding: 4px 2px; }
+  .composer textarea { flex: 1; min-height: 28px; max-height: 180px; padding: 4px 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; resize: none; line-height: 1.5; overflow-y: hidden; }
+  .composer textarea::placeholder { color: var(--muted); }
+  .send { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--green); cursor: pointer; }
+  .send:disabled { color: var(--sky-200); cursor: default; }
+  .send svg { width: 22px; height: 22px; }
+
+  /* Sources panel */
+  .sources { overflow-y: auto; background: var(--green-50); border-left: 1px solid var(--line); padding: 16px 14px; }
+  .sources h2 { margin: 0 0 10px; color: var(--green-dark); font-size: 15px; }
+  .sources .hint { color: var(--muted); font-size: 13px; }
+  .source { display: block; margin-bottom: 8px; padding: 9px 10px; background: var(--surface); border: 1px solid var(--green-200); border-radius: 8px; text-decoration: none; color: var(--text); font-size: 13px; transition: border-color .2s, background .2s; }
+  .source b { margin-right: 4px; color: var(--green-dark); }
+  .source span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .source.flash { border-color: var(--green); background: var(--green-100); }
+
+  @media (max-width: 1100px) {
+    .app { grid-template-columns: 230px minmax(0, 1fr); }
+    .sources { display: none; }
+    .qa .inline-sources { display: block; }
+  }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .side { position: fixed; inset: 0 auto 0 0; width: 82vw; max-width: 300px; z-index: 5; transform: translateX(-100%); transition: transform .2s; box-shadow: 0 0 0 100vmax rgba(20, 38, 46, 0); }
+    .side.open { transform: none; box-shadow: 0 0 0 100vmax rgba(20, 38, 46, .25); }
+    .menu { display: block; }
+    .log { padding: 16px; }
+    .composer { padding-left: 16px; padding-right: 16px; }
+    .context { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Suhbatlar">
+    <button class="new" id="new" type="button">+ Yangi suhbat</button>
+    <nav class="chats" id="chats"></nav>
+    <div class="side-foot"><a href="/">Loyiha haqida →</a></div>
+  </aside>
+
+  <section class="main">
+    <div class="top">
+      <button class="menu" id="menu" type="button" aria-label="Suhbatlar">☰</button>
+      <h1 id="title">Qonun yordamchisi</h1>
+      <span class="context" id="context"></span>
+    </div>
+    <div class="log" id="log" aria-live="polite"><div class="thread" id="thread"></div></div>
+    <div class="composer">
+      <form id="form">
+        <textarea id="input" rows="1" maxlength="10000" placeholder="Savolingizni yozing…" aria-label="Savol"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Yuborish">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14 21 3"/><path d="m21 3-6.5 18a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1L21 3"/></svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <aside class="sources" id="sources" aria-label="Manbalar">
+    <h2>Manbalar</h2>
+    <p class="hint">Javobdagi manbalar shu yerda chiqadi.</p>
+  </aside>
+</div>
+
+<script>
+const STORE = "qonun-chats-v1";
+const CONTEXT_TURNS = 4;
+const EXAMPLES = ["Yillik mehnat taʼtili necha kun?", "Ishdan boʻshatilganda kompensatsiya toʻlanadimi?",
+                  "1) Sinov muddati qancha? 2) Uni uzaytirish mumkinmi?"];
+
+const $ = id => document.getElementById(id);
+const thread = $("thread"), log = $("log"), input = $("input"), send = $("send");
+let chats = load();
+let current = null;     // the open chat object, or null for a new, unsaved chat
+let activeQa = null;    // the question whose sources the panel shows
+let busy = false;
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; }
+}
+function save() {
+  // Saved chats hold plain data only; the DOM references (`view`) are rebuilt on open.
+  const plain = (key, value) => key === "view" ? undefined : value;
+  try { localStorage.setItem(STORE, JSON.stringify(chats.slice(0, 50), plain)); } catch {}
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function safeUrl(url) { return /^https:\/\/(www\.)?lex\.uz\//.test(url || "") ? url : null; }
+
+// "Oʻzbekiston Respublikasining Mehnat kodeksi" + "230" -> "MK 230-m."
+function shortLabel(s) {
+  const name = s.law.replace(/^(Oʻzbekiston|O'zbekiston|OʻZBEKISTON) Respublikasi(ning)?\s+/i, "");
+  const code = name.match(/^(.*?)\s+kodeksi/i);
+  const abbr = code ? code[1].split(/[\s-]+/).filter(Boolean).map(w => w[0].toUpperCase()).join("") + "K" : "";
+  if (s.article) return (abbr ? abbr + " " : "") + s.article + "-m.";
+  return abbr || "[" + s.n + "]";
+}
+
+/* ---------- sidebar ---------- */
+function dayGroup(ts) {
+  const day = d => new Date(d).toDateString();
+  if (day(ts) === day(Date.now())) return "Bugun";
+  if (day(ts) === day(Date.now() - 864e5)) return "Kecha";
+  return "Oldinroq";
+}
+function renderSidebar() {
+  const nav = $("chats");
+  nav.replaceChildren();
+  let lastGroup = null;
+  for (const chat of [...chats].sort((a, b) => b.updated - a.updated)) {
+    const group = dayGroup(chat.updated);
+    if (group !== lastGroup) { nav.append(el("div", "group", group)); lastGroup = group; }
+    const row = el("div", "chat-item" + (current && chat.id === current.id ? " active" : ""));
+    const open = el("button", "open", chat.title);
+    open.type = "button";
+    open.title = chat.title;
+    open.onclick = () => openChat(chat.id);
+    const del = el("button", "del", "×");
+    del.type = "button";
+    del.setAttribute("aria-label", "Oʻchirish");
+    del.onclick = () => {
+      if (!confirm("Suhbat oʻchirilsinmi?")) return;
+      chats = chats.filter(c => c.id !== chat.id);
+      save();
+      if (current && current.id === chat.id) newChat(); else renderSidebar();
+    };
+    row.append(open, del);
+    nav.append(row);
+  }
+}
+
+/* ---------- conversation ---------- */
+function allQas(chat) { return chat ? chat.messages.flatMap(m => m.qas) : []; }
+
+function historyFor(chat) {
+  return allQas(chat).filter(q => q.answer && !q.error)
+    .map(q => ({ question: q.question, answer: q.answer })).slice(-CONTEXT_TURNS);
+}
+
+function updateHeader() {
+  $("title").textContent = current ? current.title : "Qonun yordamchisi";
+  const n = historyFor(current).length;
+  $("context").textContent = n ? `${n} ta savol kontekstda` : "";
+}
+
+function newChat() {
+  current = null;
+  activeQa = null;
+  thread.replaceChildren(welcome());
+  showSources(null);
+  updateHeader();
+  renderSidebar();
+  closeSide();
+  input.focus();
+}
+
+function openChat(id) {
+  current = chats.find(c => c.id === id);
+  thread.replaceChildren();
+  for (const message of current.messages) for (const qa of message.qas) thread.append(buildQa(qa).node);
+  const qas = allQas(current);
+  showSources(qas[qas.length - 1] || null);
+  updateHeader();
+  renderSidebar();
+  closeSide();
+  log.scrollTop = log.scrollHeight;
+}
+
+function welcome() {
+  const box = el("div", "welcome");
+  box.append(el("h2", "", "Qonunchilik boʻyicha savol bering"));
+  box.append(el("p", "", "Javoblar lex.uz manbalariga tayanadi. Bir nechta savolni birdaniga yozish yoki oldingi savolga qoʻshimcha savol berish mumkin. Bu yuridik maslahat emas."));
+  const chips = el("div", "chips");
+  for (const q of EXAMPLES) {
+    const chip = el("button", "chip", q);
+    chip.type = "button";
+    chip.onclick = () => submit(q);
+    chips.append(chip);
+  }
+  box.append(chips);
+  return box;
+}
+
+// Each question/answer keeps its data (qa) and its DOM parts (view) together.
+function buildQa(qa) {
+  const node = el("div", "qa");
+  const q = el("p", "q", "— " + qa.question);
+  const a = el("div", "a");
+  const followups = el("div", "chips followups");
+  const meta = el("div", "meta");
+  const inline = el("details", "inline-sources");  // used when the screen has no room for the panel
+  node.append(q, a, followups, meta, inline);
+  const view = { node, a, followups, meta, inline, qa };
+  node.onclick = e => { if (!e.target.closest("a, button")) showSources(qa); };
+  qa.view = view;
+  paint(view);
+  return view;
+}
+
+function paint(view) {
+  const { qa } = view;
+  view.a.classList.toggle("waiting", !qa.answer && !qa.error);
+  view.a.replaceChildren();
+  if (qa.error) view.a.append(el("span", "error", qa.error));
+  else if (!qa.answer) view.a.textContent = qa.sources ? "Javob yozilmoqda…" : "Qonunlardan qidirilmoqda…";
+  else {
+    const byNumber = new Map((qa.sources || []).map(s => [s.n, s]));
+    let lastChip = null;  // [1][2] from two chunks of one article -> one chip
+    for (const part of qa.answer.split(/(\[\d+\])/)) {
+      const m = part.match(/^\[(\d+)\]$/);
+      const s = m && byNumber.get(Number(m[1]));
+      if (!s) {
+        if (part) { view.a.append(part); lastChip = null; }
+        continue;
+      }
+      if (lastChip === s.title) continue;
+      lastChip = s.title;
+      const chip = el("button", "cite", shortLabel(s));
+      chip.type = "button";
+      chip.title = s.title;
+      chip.onclick = () => { showSources(qa); flashSource(s.n); };
+      view.a.append(chip);
+    }
+  }
+  view.followups.replaceChildren();
+  for (const f of qa.suggestions || []) {
+    const chip = el("button", "chip", f);
+    chip.type = "button";
+    chip.onclick = () => submit(f);
+    view.followups.append(chip);
+  }
+  const bits = [];
+  if (qa.ms) bits.push(`${(qa.ms / 1000).toFixed(1)} soniya`);
+  if (qa.searchQuery && qa.searchQuery !== qa.question) bits.push(`qidiruv: “${qa.searchQuery}”`);
+  view.meta.textContent = bits.join(" · ");
+  const cards = sourceCards(qa);
+  view.inline.replaceChildren(el("summary", "", `Manbalar (${cards.length})`), ...cards);
+  view.inline.hidden = !cards.length;
+}
+
+function sourceCards(qa) {
+  const groups = new Map();  // several chunks of one article -> one card
+  for (const s of qa.sources || []) {
+    const key = s.title + "|" + (s.url || "");
+    if (!groups.has(key)) groups.set(key, { ...s, numbers: [] });
+    groups.get(key).numbers.push(s.n);
+  }
+  return [...groups.values()].map(g => {
+    const url = safeUrl(g.url);
+    const card = el(url ? "a" : "div", "source");
+    if (url) { card.href = url; card.target = "_blank"; card.rel = "noopener"; }
+    card.dataset.numbers = g.numbers.join(",");
+    card.append(el("b", "", g.numbers.join(", ")), g.title, el("span", "", g.snippet || ""));
+    return card;
+  });
+}
+
+function showSources(qa) {
+  if (activeQa && activeQa.view) activeQa.view.node.classList.remove("active");
+  activeQa = qa;
+  const panel = $("sources");
+  panel.replaceChildren(el("h2", "", "Manbalar"));
+  if (!qa) { panel.append(el("p", "hint", "Javobdagi manbalar shu yerda chiqadi.")); return; }
+  qa.view && qa.view.node.classList.add("active");
+  panel.append(el("p", "hint", qa.question));
+  const cards = sourceCards(qa);
+  panel.append(...(cards.length ? cards : [el("p", "hint", "Manba topilmadi.")]));
+}
+
+function flashSource(n) {
+  for (const root of [$("sources"), activeQa && activeQa.view && activeQa.view.inline]) {
+    const card = root && [...root.querySelectorAll(".source")].find(c => c.dataset.numbers.split(",").includes(String(n)));
+    if (!card) continue;
+    if (card.closest("details")) card.closest("details").open = true;
+    card.classList.add("flash");
+    card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    setTimeout(() => card.classList.remove("flash"), 1200);
+  }
+}
+
+/* ---------- sending ---------- */
+function nearBottom() { return log.scrollHeight - log.scrollTop - log.clientHeight < 140; }
+
+async function submit(text) {
+  const message = text.trim();
+  if (!message || busy) return;
+  busy = true;
+  send.disabled = true;
+  input.value = "";
+  grow();
+
+  const history = historyFor(current);
+  if (!current) {
+    current = { id: String(Date.now()), title: message.slice(0, 60), created: Date.now(), updated: Date.now(), messages: [] };
+    chats.unshift(current);
+    thread.replaceChildren();
+  }
+  const turn = { text: message, qas: [] };
+  current.messages.push(turn);
+  current.updated = Date.now();
+  renderSidebar();
+  updateHeader();
+  const views = new Map();
+
+  const handlers = {
+    start(d) {
+      for (const { qid, question } of d.questions) {
+        const qa = { question, answer: "" };
+        turn.qas.push(qa);
+        const view = buildQa(qa);
+        views.set(qid, view);
+        thread.append(view.node);
+      }
+      showSources(views.get(0).qa);
+    },
+    sources(d) {
+      const view = views.get(d.qid);
+      view.qa.sources = d.sources;
+      view.qa.searchQuery = d.search_query;
+      paint(view);
+      if (activeQa === view.qa) showSources(view.qa);
+    },
+    token(d) { const v = views.get(d.qid); v.qa.answer += d.text; paint(v); },
+    suggestions(d) { const v = views.get(d.qid); v.qa.suggestions = d.questions; paint(v); },
+    done(d) { const v = views.get(d.qid); v.qa.ms = d.total_ms; paint(v); },
+    error(d) { const v = views.get(d.qid); v.qa.error = d.message; paint(v); },
+  };
+
+  try {
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      thread.append(el("p", "notice", typeof body.detail === "string" ? body.detail : "Xatolik yuz berdi"));
+      current.messages.pop();
+      return;
+    }
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const blocks = buffer.split("\n\n");
+      buffer = blocks.pop();
+      for (const block of blocks) {
+        let event = "", data = "";
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event: ")) event = line.slice(7);
+          else if (line.startsWith("data: ")) data += line.slice(6);
+        }
+        const stick = nearBottom();
+        if (handlers[event]) handlers[event](JSON.parse(data));
+        if (stick) log.scrollTop = log.scrollHeight;
+      }
+    }
+  } catch {
+    thread.append(el("p", "notice", "Server bilan aloqa uzildi"));
+  } finally {
+    for (const qa of turn.qas) if (!qa.answer && !qa.error) qa.error = "Javob olinmadi";
+    for (const view of views.values()) paint(view);
+    current.updated = Date.now();
+    save();
+    updateHeader();
+    renderSidebar();
+    busy = false;
+    send.disabled = false;
+    input.focus();
+  }
+}
+
+/* ---------- input ---------- */
+function grow() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  input.style.overflowY = input.scrollHeight > 180 ? "auto" : "hidden";
+}
+$("form").addEventListener("submit", e => { e.preventDefault(); submit(input.value); });
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(input.value); }
+});
+input.addEventListener("input", grow);
+$("new").onclick = newChat;
+
+function closeSide() { $("side").classList.remove("open"); }
+$("menu").onclick = e => { e.stopPropagation(); $("side").classList.toggle("open"); };
+document.addEventListener("click", e => { if (!e.target.closest(".side, .menu")) closeSide(); });
+
+newChat();
+</script>
+</body>
+</html>

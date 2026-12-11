@@ -1,0 +1,12 @@
+# Install PyTorch first: the CPU build for serving, the CUDA build on the GPU machine (see README).
+fastapi>=0.111
+uvicorn>=0.30
+asyncpg>=0.29
+openai>=1.51
+python-dotenv>=1.0
+sentence-transformers>=5
+numpy
+pandas
+pyarrow
+huggingface_hub
+httpx>=0.27

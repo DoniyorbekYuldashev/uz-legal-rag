@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uzbek Legal RAG</title>
+<meta name="description" content="Plain-Uzbek questions about Uzbekistan's laws, answered from the law text with citations.">
+<link rel="stylesheet" href="/theme.css">
+<style>
+  header { position: sticky; top: 0; z-index: 2; background: var(--surface); border-bottom: 3px solid var(--blue); }
+  .bar { max-width: 920px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .bar strong { font-size: 16px; }
+  .cta { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .cta:hover { background: var(--blue-dark); }
+  main { max-width: 920px; margin: 0 auto; padding: 0 16px 64px; }
+  .hero { padding: 48px 0 8px; }
+  .hero h1 { margin: 0 0 10px; font-size: clamp(26px, 5vw, 38px); line-height: 1.15; }
+  .hero p { margin: 0 0 22px; font-size: 17px; color: var(--muted); max-width: 640px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 28px; }
+  .stat { padding: 14px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--green); border-radius: 10px; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  section { padding-top: 40px; }
+  h2 { margin: 0 0 4px; font-size: 22px; }
+  .kicker { margin: 0 0 16px; color: var(--muted); }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; counter-reset: s; }
+  .steps div { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .steps div::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: var(--sky-100); color: var(--blue-dark); font-weight: 700; font-size: 13px; }
+  .steps b { font-size: 14px; }
+  .steps p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 220px; }
+  thead th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--sky-50); }
+  tbody th { font-weight: 600; color: var(--muted); font-size: 13px; }
+  tr:last-child td, tr:last-child th { border-bottom: 0; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { font-weight: 700; background: var(--green-50); }
+  .note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .decisions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .decisions li { padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; }
+  .decisions b { color: var(--blue-dark); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .panel { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .panel h3 { margin: 0 0 6px; font-size: 15px; }
+  .panel ul { margin: 0; padding-left: 18px; }
+  footer { max-width: 920px; margin: 0 auto; padding: 20px 16px 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <strong>Uzbek Legal RAG</strong>
+    <a class="cta" href="/chat">Open the chat →</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Ask Uzbekistan's laws a question in plain Uzbek.</h1>
+    <p>The assistant searches 24,000 legal acts, answers from the articles it finds, and cites them with links to lex.uz. Ask several questions at once, or follow up on earlier ones.</p>
+    <a class="cta" href="/chat">Try it →</a>
+    <div class="stats">
+      <div class="stat"><b>24,201</b><span>acts in force</span></div>
+      <div class="stat"><b>124,477</b><span>searchable chunks</span></div>
+      <div class="stat"><b>~6 s</b><span>per answer, in parallel</span></div>
+      <div class="stat"><b>&lt;$0.002</b><span>per answer</span></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>How it works</h2>
+    <p class="kicker">Search the law first, then answer only from what was found.</p>
+    <div class="steps">
+      <div><b>Understand</b><p>Split the message into questions, hide personal data, fix spelling (Cyrillic, new 2026 alphabet, apostrophes). Rewrite follow-ups using the chat so far.</p></div>
+      <div><b>Search</b><p>bge-m3 embeds all questions in one batch; pgvector finds the 6 closest chunks for each, plus neighbouring text for the best 2.</p></div>
+      <div><b>Answer</b><p>An OpenAI model writes each answer in parallel, citing [1], [2], or says the law found doesn't cover it.</p></div>
+      <div><b>Stream</b><p>All answers stream back together; sources and follow-up suggestions arrive with them.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Many questions, many users</h2>
+    <div class="table-wrap"><table><tbody>
+      <tr><th>Splitting</th><td class="wrap">Up to 10 questions per message, each answered separately</td></tr>
+      <tr><th>Micro-batching</th><td class="wrap">Questions from all users embedded together (20 ms window)</td></tr>
+      <tr><th>asyncio tasks</th><td class="wrap">Questions run in parallel: 3 take as long as 1</td></tr>
+      <tr><th>Semaphore</th><td class="wrap">At most 10 OpenAI answers at once</td></tr>
+      <tr><th>One SSE stream</th><td class="wrap">All answers stream together, tagged by question</td></tr>
+      <tr><th>Limits</th><td class="wrap">90 s timeout, cancel on page close, 25 questions/user a day</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section>
+    <h2>Data</h2>
+    <div class="table-wrap"><table><tbody>
+      <tr><th>Source</th><td class="wrap"><a href="https://huggingface.co/datasets/sukhrobnurali/uzbek-legal-corpus">uzbek-legal-corpus</a>: a June 2026 snapshot of <a href="https://lex.uz">lex.uz</a>, Uzbek Latin, about half of all acts</td></tr>
+      <tr><th>Size</th><td class="wrap">24,267 acts, 54,173 articles or whole acts, ~47M words</td></tr>
+      <tr><th>Replaced laws removed</th><td class="wrap">66 acts that a newer act with the same title replaced, e.g. the 1995 Labour Code (now 2022) and older Tax and Customs Codes. Both Civil Code parts stay.</td></tr>
+      <tr><th>Chunks</th><td class="wrap">Short articles whole; long acts cut at their numbered points, up to 600 words</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section>
+    <h2>Search model</h2>
+    <p class="kicker">1,000 article titles must find their article among 5,000 (RTX 5080).</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Model</th><th class="num">Recall@10</th><th class="num">MRR@10</th><th class="num">5,000 articles</th></tr></thead>
+      <tbody>
+        <tr class="best"><td><a href="https://huggingface.co/BAAI/bge-m3">bge-m3</a></td><td class="num">96.7</td><td class="num">0.872</td><td class="num">12.6 s</td></tr>
+        <tr><td>bge-m3 + BM25</td><td class="num">95.8</td><td class="num">0.843</td><td class="num"></td></tr>
+        <tr><td>BM25 keyword search</td><td class="num">91.0</td><td class="num">0.751</td><td class="num">CPU</td></tr>
+        <tr><td><a href="https://huggingface.co/ibm-granite/granite-embedding-311m-multilingual-r2">granite-311m-r2</a></td><td class="num">84.0</td><td class="num">0.643</td><td class="num">11.7 s</td></tr>
+        <tr><td><a href="https://huggingface.co/Qwen/Qwen3-Embedding-0.6B">Qwen3-Embedding-0.6B</a></td><td class="num">83.6</td><td class="num">0.638</td><td class="num">47.9 s</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Recall@10: share of questions whose article is in the top 10. MRR: how high it ranks (1.0 = first). Titles share the articles' wording, so this test is easier than real questions.</p>
+  </section>
+
+  <section>
+    <h2>Answer model</h2>
+    <p class="kicker">It only writes from retrieved articles, so a small model is enough. OpenAI prices, November 2026.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Model</th><th class="num">Input / 1M</th><th class="num">Output / 1M</th><th class="num">Per 1,000 answers</th></tr></thead>
+      <tbody>
+        <tr class="best"><td>gpt-6-luna</td><td class="num">$0.10</td><td class="num">$0.50</td><td class="num">~$0.85</td></tr>
+        <tr><td>gpt-4o-mini</td><td class="num">$0.15</td><td class="num">$0.60</td><td class="num">~$1.20</td></tr>
+        <tr><td>gpt-4.1</td><td class="num">$2.00</td><td class="num">$8.00</td><td class="num">~$16</td></tr>
+        <tr><td>gpt-6.1-sol</td><td class="num">$2.00</td><td class="num">$10.00</td><td class="num">~$17</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">At ~6,000 tokens in and 500 out per answer; follow-up rewriting and suggestions add two small calls.</p>
+  </section>
+
+  <section>
+    <h2>Key decisions</h2>
+    <ul class="decisions">
+      <li><b>Tested on our own data.</b> No Uzbek embedding benchmark exists, so models were compared on the legal corpus.</li>
+      <li><b>bge-m3 over Qwen3.</b> Qwen3 was the first pick from general rankings; on Uzbek law it scored 83.6 against 96.7.</li>
+      <li><b>Vector search only.</b> Adding keyword search helped weak models but slightly lowered bge-m3.</li>
+      <li><b>600-word chunks at numbered points.</b> 400-word chunks overflowed the token limit 9% of the time and ignored the law's structure.</li>
+      <li><b>Replaced laws removed.</b> The first real answer cited the 1995 Labour Code, still marked "in force" in the dataset.</li>
+      <li><b>GPU only for indexing.</b> 24 minutes on an RTX 5080; questions are embedded on the CPU.</li>
+      <li><b>Chats stay in the browser.</b> No accounts; the last 4 questions and answers give follow-ups their context.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="two">
+      <div class="panel"><h3>Limits</h3><ul>
+        <li>About half of lex.uz, June 2026 snapshot</li>
+        <li>Laws replaced under another title aren't detected</li>
+        <li>Tested on titles, not yet on real questions</li>
+        <li>Not legal advice: lex.uz is the official source</li>
+      </ul></div>
+      <div class="panel"><h3>Stack</h3><ul>
+        <li>Python, FastAPI, asyncio, server-sent events</li>
+        <li>bge-m3, Postgres 16 + pgvector (HNSW)</li>
+        <li>OpenAI API, streaming</li>
+        <li>JSON test API (/v1) with verified quotes</li>
+        <li>Docker on Azure (4 vCPU, 16 GB); 66 tests</li>
+      </ul></div>
+    </div>
+  </section>
+</main>
+
+<footer>University and portfolio project. Answers can be incomplete or out of date; check <a href="https://lex.uz">lex.uz</a>.</footer>
+</body>
+</html>

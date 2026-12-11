@@ -1,0 +1,27 @@
+/* Shared look for both pages: Uzbek flag sky blue + green, light only. */
+:root {
+  --bg: #f7fbfc;
+  --surface: #ffffff;
+  --sky-50: #f2f8fa;
+  --sky-100: #e1f3f8;
+  --sky-200: #cfe2e9;
+  --line: #d6e4ea;
+  --blue: #0099b5;
+  --blue-dark: #0b7a90;
+  --green: #1eb53a;
+  --green-dark: #17702f;
+  --green-50: #f2faf5;
+  --green-100: #e3f6ea;
+  --green-200: #bfe3cb;
+  --text: #14262e;
+  --muted: #6f8790;
+  --error: #b42318;
+  --radius: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); }
+a { color: var(--blue-dark); }
+button { font: inherit; color: inherit; }

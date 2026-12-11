@@ -1,0 +1,4 @@
+id,batch,category,question,expected_answer,expected_doc_id,expected_article,answerable
+q001,b01,faktik,"Yillik asosiy mehnat ta'tilining eng kam muddati qancha?","<kutilgan javob>",lex:XXXXXXX,XXX-modda,true
+q002,b01,rus/kirill,"Какой срок исковой давности установлен Гражданским кодексом?","<kutilgan javob>",lex:XXXXXXX,XXX-modda,true
+q010,b01,javobsiz,"<qonunda javobi yo'q savol>",,,,false
